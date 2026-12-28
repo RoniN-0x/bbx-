@@ -2,7 +2,7 @@
 
 ## Scope
 
-Munder Difflin is a **local-first desktop app**. It spawns local processes in PTYs and
+BBX is a **local-first desktop app**. It spawns local processes in PTYs and
 reads/writes files under directories you register. The renderer reaches the main
 process only through Electron IPC.
 
@@ -48,7 +48,7 @@ This is an early prototype. Security fixes target the `main` branch only.
 Please **do not** open a public issue for security problems.
 
 - Use GitHub's **private vulnerability reporting**: the *Security → Report a
-  vulnerability* tab on https://github.com/chaitanyagiri/munder-difflin, **or**
+  vulnerability* tab on https://github.com/RoniN-0x/bbx-, **or**
 - Email **girichaitanya11@gmail.com** with a description, reproduction steps, and
   impact.
 

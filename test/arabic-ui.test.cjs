@@ -213,7 +213,7 @@ test('no Arabic string is left as its English source', () => {
     'mcpDefaults.toggleNote',                // "{{id}}: {{state}}" — pure interpolation
     'webhooksSection.summary',               // "{{count}} · {{state}}" — same
     'pro.limits.resetShortOn',               // "{{day}} {{time}}" — same
-    'avatars.picker.cast',                   // "Munder Difflin", the product name
+    'avatars.picker.cast',                   // "BBX", the product name
     // GitHub, Linear and Telegram: product names.
     ...['github', 'linear', 'telegram'].flatMap((app) => [
       `settings.conn.inbound.form.typeChoice.${app}`,
