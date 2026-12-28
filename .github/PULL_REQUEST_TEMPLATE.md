@@ -48,26 +48,14 @@
 - OS:
 - Steps:
 
-## Credit (optional)
-
-<!-- Both are optional and neither affects whether this merges.
-
-     Discord gets you the `employee of the month` role when this lands. Join
-     first so we can find you: https://discord.gg/SEDzP5ZPk5
-
-     X is so we can credit you by name when we post about what shipped. Leave it
-     blank if you would rather we did not. -->
-
-Discord:
-
-X:
-
 ## Checklist
 
 - [ ] **Before and after evidence is attached above**, under both headings.
 - [ ] `npm run typecheck` passes.
 - [ ] `npm run test:focused` passes.
 - [ ] `npm run build` succeeds.
+- [ ] The guides this change touches (`SPEC.md`, `HIVE.md`, `DESIGN.md`, `CHANGELOG.md`) are
+      updated, as listed in `WORKFLOW.md`.
 - [ ] This PR is **one change**. Unrelated fixes belong in their own PR.
 - [ ] I read the diff myself before opening this, and there is no debug output,
       commented-out code, or unrelated formatting churn in it.

@@ -1,217 +1,197 @@
-# The Hive — autonomous multi-agent layer
+# The hive: how BBX agents work as a team
 
-> How Munder Difflin turns a room full of independent `claude`
-> processes into a collaborating, self-coordinating team with persistent memory,
-> a shared blackboard, and a "god" orchestrator that runs the floor.
+The hive is the folder and the rules that turn separate AI processes into one team with memory, mail
+and a shared task board. The product as a whole is in [`SPEC.md`](./SPEC.md).
 
-This document is the design source of truth for the agent-collaboration layer. It
-sits alongside [`SPEC.md`](./SPEC.md) (terminal/event plane) and
-[`DESIGN.md`](./DESIGN.md) (visual system). Code is the source of truth for what's
-*built*; this is the source of truth for what we're *building toward*.
-
----
-
-## 1. What we're building (and what it's called)
-
-Each spawned agent is a real `claude` CLI process with a filesystem, a system
-prompt, and a hook lifecycle. We layer four classic patterns on top:
-
-| Behaviour the user asked for | Pattern (the name) |
-| --- | --- |
-| Per-agent memory file made at spawn, that the agent reads and updates | **Agent long-term memory** (MemGPT/Letta-style self-managed memory) |
-| Writing a requirement into another agent's file | **Stigmergy** — coordinating by modifying a shared environment |
-| A shared plan multiple agents edit | **Blackboard architecture** (Hearsay-II) |
-| "Check after finishing every task" | **Mailbox / actor model** — drain an inbox at a lifecycle point |
-| A "god" agent that runs the floor and clarifies for others | **Orchestrator / supervisor** (LangGraph-supervisor-style) |
-
-The umbrella term is a **multi-agent system (MAS)** with **autonomous agent
-loops**. The closest academic analogue to this app is Stanford's *Generative
-Agents* (Park et al., 2023): Sims-style avatars in a 2D world with a memory
-stream, retrieval, reflection, and planning.
+> **This file describes the hive. It does not control it.** Agents never read it. What agents read is
+> `PROTOCOL.md` and `COMMANDS.md` inside the office folder, and BBX writes both from text in
+> `src/main/hive.ts`. To change how agents behave, change that text, rebuild, and restart the app. An
+> edit made directly to `PROTOCOL.md` is replaced at the next start.
 
 ---
 
-## 2. Locked design decisions
+## 1. The ideas behind it
 
-1. **Git as the coordination/audit layer, single committer.** Everything the
-   hive knows is files in one local git repo. To avoid `.git/index.lock`
-   corruption with many concurrent agents, **only the Electron main process
-   commits**. Agents never call git — they write plain files. (Research:
-   GitHub Desktop's commit-queue pattern; lazygit/git-retry backoff.)
-2. **Single-writer-per-file.** Each agent writes only inside its own
-   `agents/<id>/` directory. Cross-agent delivery happens by the **router**
-   (main process) moving messages from a sender's `outbox/` into a recipient's
-   `inbox/`. No file is ever written by two processes.
-3. **God-mode autonomy, native HITL.** A privileged **god agent** (lives in
-   Michael's room) adjudicates cross-agent traffic. Routine requests
-   (clarifications, data asks, plan tweaks) it resolves itself and the system
-   keeps running fully autonomously. **Critical** items (destructive ops, spend,
-   scope changes, unresolvable conflicts) route to the god, who surfaces them to
-   the human natively in his own Claude Code session — there is no separate
-   approval queue. Tool-permission prompts are the HITL gate, and they're
-   approvable remotely from a phone via `/remote-control`.
-4. **Memory: markdown first.** Per-agent `memory.md` + shared blackboard, with a
-   SQLite FTS index when keyword recall isn't enough. A heavyweight vector layer
-   (Letta/Mem0/Zep) is *not* needed at 5–15 agents and is architecturally wrong
-   here (they want to own the agent runtime; our runtime is the `claude` CLI).
-   Optional future upgrade: **MemPalace over MCP** (validate its retrieval first —
-   its public benchmarks are overstated per independent audit).
-5. **Autonomous loop = `Stop` hook.** An agent that finishes drains its inbox via
-   a `Stop` hook that returns `{"decision":"block","reason":…}` to keep it
-   working, guarded by `stop_hook_active` to prevent infinite loops.
+| What you see | The idea |
+|---|---|
+| Each agent keeps its own notes | Long-term memory the agent manages |
+| Agents send each other mail | A mailbox for each agent |
+| One shared plan | A blackboard with a single writer |
+| Michael runs the floor | One orchestrator |
+
+Words used here and in the code: an **agent** has a lasting session, a **temp** does one job and
+leaves, and **god** is the internal id of the orchestrator, shown as Michael.
 
 ---
 
-## 3. On-disk layout — the "hive"
+## 2. Rules that must stay true
 
-Lives under `<harnessHome>/hive/`, a git repo committed only by the main process.
+1. **Only the app runs git in the hive.** Agents write files; the main process commits them, one
+   commit at a time. Many agents committing at once would corrupt the repository.
+2. **One writer per file.** An agent writes only inside `agents/<its id>/`. The app moves mail
+   between folders.
+3. **People decide what matters.** Michael handles routine questions. Spending, deletions and changes
+   of scope go to the *Ask me* tab.
+4. **Markdown first.** Memory is readable text. Search by meaning is an extra on top, and the hive
+   works without it.
+5. **Mail reaches an agent at a safe moment.** An agent that is working is not interrupted. Mail is
+   typed when it is idle and you have no unsent text there.
+6. **Never assume Claude Code.** Twelve engines share the hive. Rules for one engine sit behind a
+   check on its provider.
+
+---
+
+## 3. The folder
+
+`<office folder>/hive/`, a git repository on your computer:
 
 ```
 hive/
-  PROTOCOL.md            # the agent-facing contract (how to remember + message)
-  registry.json          # roster: every agent, role, capabilities, status, seat
-  board.md               # shared blackboard / co-authored plans
-  tasks.json             # task ledger (id, assignee, spec, status, result ref)
-  log.jsonl              # append-only event feed (drives the UI activity stream)
-  agents/<agentId>/
-    identity.md          # who am I, my role, my capabilities  (read at start)
-    memory.md            # my long-term memory  (I read at start, append as I learn)
-    inbox/               # messages delivered TO me — <ts>-<msgid>.json
-    inbox/.done/         # processed messages (kept for audit, not deleted)
-    outbox/              # messages I want to SEND — router drains these
-    cursor.json          # { lastProcessed: <msgid> }  — avoids reprocessing
+  PROTOCOL.md           rules for agents, written by the app
+  COMMANDS.md           command reference, written by the app
+  registry.json         every agent: id, role, engine, folder, session
+  fleet.json            live state: tokens, cost, status, context, waiting mail
+  board.md              the shared plan, written only by Michael
+  tasks.json            the task board
+  tasks-archive.json    finished tasks that were moved out
+  log.jsonl             event log, one line per event
+  cost-ledger.jsonl     token and cost records
+  memory-index.md       list of every agent's memory file
+  spawn-requests/       requests to start a temp
+  compact-requests/     requests to shrink an agent's context
+  archive-requests/     requests to remove a temp that has no session
+  bin/                  small helper scripts the app writes
+  agents/<id>/
+    identity.md         who the agent is, written by the app
+    memory.md           its notes, with rules that are never moved out
+    handoff.md          state of each piece of work, for the next session
+    memory-archive*.md  older notes, moved word for word, and their index
+    inbox/              mail to the agent; handled mail is in inbox/.done/
+    outbox/             mail from the agent; delivered mail is in outbox/.sent/
+    spawn-requests/     its own requests for a temp
 ```
 
-Design rules that make this robust:
-- **One JSON file per message**, written via temp-file + atomic `rename` — never
-  a co-edited shared mailbox file (those conflict under git).
-- **Append-only** `log.jsonl`; consumers track their own cursor.
-- `board.md` is the one genuinely co-edited file — it goes through the god agent
-  (single scribe) to avoid conflicts.
+Files that change all the time or may hold private output, such as `log.jsonl`, are left out of git.
+The list is in `src/shared/hiveRepo.ts`.
 
 ---
 
-## 4. Message schema (FIPA-lite)
+## 4. Messages
 
-Borrow the one useful idea from FIPA-ACL/KQML — the **speech act** — and drop the
-LISP syntax. Seven semantic fields:
+An agent sends mail by writing one JSON file into its `outbox/`:
 
-```jsonc
+```json
 {
-  "id":            "2026-05-30T14-03-11-123Z-a1b2",  // unique, time-sortable
-  "conversation":  "conv-7f3",                        // groups a thread
-  "in_reply_to":   "<prev msgid> | null",
-  "from":          "agent.researcher",
-  "to":            "agent.coder | god | broadcast",
-  "act":           "request | inform | propose | query | agree | refuse | done",
-  "subject":       "short human-readable summary",
-  "body":          "free text / markdown / structured payload",
-  "hops":          3,            // ++ per reply; capped to kill ping-pong loops
-  "requires_reply": true,        // only request/query/propose obligate a reply
-  "needs_human":   false,        // router/god may flip this to escalate
-  "created_at":    "ISO-8601"
+  "to": "<agent id> | god | broadcast",
+  "act": "request | inform | note | propose | query | agree | refuse | done",
+  "subject": "one line",
+  "body": "the details",
+  "work": "a work id (optional)",
+  "conversation": "keeps a thread together (optional)",
+  "in_reply_to": "message id (optional)"
 }
 ```
 
-Anti-livelock rules: only `request`/`query`/`propose` obligate a reply (pure
-`inform`/`done` are terminal); every reply increments `hops`; past a hop cap the
-god agent escalates instead of letting two agents loop forever; re-seeing a
-processed `id` is a no-op (idempotent via cursor).
+The app adds `id`, `from`, `hops` and the time.
+
+- `request`, `query` and `propose` expect a reply. The others end the exchange.
+- `note` needs no action.
+- When mail cannot be delivered it is passed to Michael, and each pass counts as a hop. After 12 hops
+  the message is dropped and logged.
+- Mail to `human` goes to Michael.
+- Mail to an engine that cannot receive it (Kimi, Copilot or a custom command) goes to Michael.
 
 ---
 
-## 5. Control flow
+## 5. How a message travels
 
 ```
-agent B mid-task needs something from agent C
-        │ writes  agents/B/outbox/<msg>.json   (act:request, to:C)
+agent B writes  agents/B/outbox/<name>.json
         ▼
-┌─────────────────────── main process (the harness) ───────────────────────┐
-│  Router watches every outbox/                                             │
-│    → deliver to agents/C/inbox/   (to:"human" → routed to the god proxy;  │
-│       the god surfaces critical calls natively in its own session)        │
-│    → append to log.jsonl → git commit (single committer, retry+backoff)   │
-└──────────────────────────────────────────────────────────────────────────┘
-        │ delivered to C's inbox
+router (src/main/hive.ts) checks it, adds id and sender,
+moves it to  agents/C/inbox/ , logs it, queues a commit
         ▼
-agent C finishes its current turn → Stop hook fires
-        │ hook POSTs to the hive socket; main process checks C's inbox
-        │ unread messages?  → reply {"decision":"block","reason": <messages>}
+is agent C free, with no unsent text from you?
+        │ no: the mail waits
+        ▼ yes
+the app types the message into C's terminal
         ▼
-agent C keeps working: reads the messages, acts, replies via its own outbox
+C works and its turn ends; the app files the mail in inbox/.done/
 ```
 
-The same hook socket drives the avatars: `PreToolUse`/`PostToolUse` payloads move
-an agent to the right station (replacing today's `mockEvents.ts` / PTY-scraping).
+Everything the app types goes through one queue, described in
+[`docs/message-queue.md`](./docs/message-queue.md).
+
+### Where status comes from
+
+Engines report events such as `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`
+and `PreCompact` to the hook server (`src/core/hookServer.ts`). Recent Claude Code versions post most
+events over HTTP on this computer. Older ones, and the bridges for other engines, use a small script
+and a local socket. Engines with no hooks are covered by a proxy or by reading their terminal.
+
+The floor shows a short demo loop (`store/mockEvents.ts`) only for cards that have no terminal.
 
 ---
 
-## 6. The god agent (orchestrator)
+## 6. Michael, the orchestrator
 
-A fixed, always-on agent seated at `desk-ceo` (Michael's room), `character:
-michael`, flagged `isGod`. It is an ordinary `claude` process — the *intelligence*
-— while the main process is the *mechanism* (git, sockets, routing). It owns:
+Michael is an ordinary engine process with a longer brief. The app is the mechanism (files, mail,
+git); Michael is the judgement. Michael:
 
-- **Roster & routing** (`registry.json`): who exists, their capabilities, status.
-- **Adjudication**: read each outbound request; resolve routine ones itself
-  (answer clarifications, route to the right specialist with a self-contained
-  task spec), escalate only critical ones. This is "god mode."
-- **Blackboard scribe**: the single writer of `board.md`, so shared plans never
-  conflict.
-- **Task ledger** (`tasks.json`): assign, track, retry, checkpoint.
+- hands work to an agent already on the floor first, and starts a temp only when nobody fits;
+- answers routine questions from other agents;
+- is the only writer of `board.md`, and keeps `tasks.json` accurate;
+- watches `fleet.json` for agents that are stuck or spending too much;
+- puts a question on a task card when only a person can answer. It appears in *Ask me*.
 
-Its escalation policy (what counts as "critical") lives in its system prompt and
-is the primary control surface — tune the prompt, not the code.
+The engine and model are chosen in Settings. The brief is built in `src/main/hive.ts`.
 
 ---
 
-## 7. Phased plan
+## 7. Temps
 
-- **Phase 0 — Foundation** ✅: `hive.ts` on-disk layer + spawn injection
-  (identity, protocol, env) + IPC to read hive state. Agents are hive-aware: they
-  read their memory/inbox at task start and send via outbox; the router delivers;
-  everything is committed and visible.
-- **Phase 1 — Autonomy** ✅: `hooks.ts` UDS server + `cth-hook` shim (attached per
-  agent via `--settings`) + `Stop`-loop so agents drain their inbox automatically
-  and keep running (guarded by `stop_hook_active` + cursor); hook events stream to
-  the renderer to drive avatars.
-- **Phase 2 — God mode** ✅: the god agent auto-spawns into Michael's room
-  (`desk-ceo` reserved) and, on a fresh spawn, is started with `/remote-control`
-  (best-effort) plus an orientation prompt so it begins running the floor on its
-  own. The router routes `to:"human"` traffic to the god (the human's proxy);
-  there is no separate approval queue — human-in-the-loop is native to each
-  agent's Claude Code session (permission prompts, approvable remotely from a
-  phone). Idle agents are woken when they hold unread inbox messages.
-- **Phase 3 — Semantic memory** ✅ (CLI integration): `memory.ts` wraps the
-  **MemPalace CLI** (not MCP, by decision). The harness keeps one shared palace
-  under `harnessHome`, points every agent's `MEMPALACE_PALACE_PATH` at it, mines
-  each agent's `memory.md` into its own wing (mtime-gated), and agents recall via
-  `mempalace search` / `wake-up`. Detect-and-degrade: a no-op when `mempalace`
-  isn't installed (markdown memory still works). Default model `minilm` (light,
-  for low-RAM Macs); `embeddinggemma` is the multilingual opt-in. A `MemoryPanel`
-  lets the human search the same palace.
-  - *Still open*: reflection/summarization to bound `memory.md`; needs a live
-    `mempalace` install to validate retrieval end-to-end.
+A temp is started by a JSON file in `spawn-requests/`, with at least an `objective` and a `cwd`. It
+gets its own git worktree unless `isolate` is false. `cloneOf` makes it a copy of another agent. When
+it finishes, uncommitted work is committed to its branch, the folder is removed and the branch is
+kept if it holds work. A temp cannot start another temp. Limits are in Settings, *Autonomy &
+Budgets*.
 
 ---
 
-## 8. Key risks & mitigations
+## 8. Memory and long sessions
 
-| Risk | Mitigation |
-| --- | --- |
-| `index.lock` corruption | Single committer (main process), retry+backoff, stale-lock cleanup |
-| Infinite Stop-hook loop | Guard on `stop_hook_active`; `hops` cap; `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` |
-| Two agents ping-ponging | Only request/query/propose obligate replies; hop cap → god escalates |
-| Reprocessing messages | Per-agent `cursor.json`; processed messages move to `inbox/.done/` |
-| `memory.md` unbounded growth | Phase 3 reflection/summarization |
-| Modifying the user's repo with hooks | Write hooks to `<cwd>/.claude/settings.local.json` (gitignored convention) |
+| Part | What it does | Code |
+|---|---|---|
+| Notes | `memory.md`; the Rules part never moves | `src/main/hive.ts` |
+| Trim | Moves old notes word for word into the archive. No model rewrites them | `src/main/reflect.ts` |
+| Handoff | Saves the state of each piece of work before a session is cleared | `src/shared/handoff.ts` |
+| Compact | Shrinks a long session at 50% of a normal context window, 30% of a very large one | `src/shared/triggers.ts` |
+| Search | Finds notes by meaning with the MemPalace CLI, when installed | `src/main/memory.ts` |
 
 ---
 
-## 9. References
+## 9. Guard rails
 
-- Anthropic — *Building a multi-agent research system* (lead/subagent, plan-to-memory).
-- LangGraph supervisor (structured routing + handoff registry + checkpoints).
-- FIPA-ACL / KQML (speech acts).
-- Stanford *Generative Agents* (memory stream, reflection, 2D world).
-- Claude Code hooks reference (`Stop`, `PreToolUse`, `UserPromptSubmit`; `stop_hook_active`).
+| Risk | What stops it |
+|---|---|
+| Damaged git repository | One committer, retries, clean-up of old lock files |
+| Two agents replying forever | Only three message types expect a reply; undeliverable mail stops after 12 hops |
+| An agent repeating itself | Circuit breaker (`src/main/breaker.ts`): steer, restrict, and stop if you allow it |
+| Overspending | Token limits for the office and caps for each agent |
+| Damaged `tasks.json` | The app refuses to write over a file it cannot read |
+| Mail lost to a closed agent | The sender is told, and it is logged |
+| Keys in the repository | Private folders are ignored; REST keys stay behind the local broker |
+
+---
+
+## 10. Changing the hive
+
+| To change | Edit |
+|---|---|
+| What agents are told | `PROTOCOL_MD` and the briefs in `src/main/hive.ts` |
+| Message fields or delivery | `src/main/hive.ts`, and the protocol text with it |
+| When a message is typed | `src/renderer/src/hooks/useHive.ts`, `queueDelivery.ts` |
+| Which engines take part | `src/shared/agentProvider.ts` |
+| Breaker limits | `src/main/breaker.ts` |
+
+Follow [`WORKFLOW.md`](./WORKFLOW.md). The tests that cover this layer start with `hive-` in `test/`.
