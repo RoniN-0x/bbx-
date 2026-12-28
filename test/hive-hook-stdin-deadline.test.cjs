@@ -178,8 +178,8 @@ if (process.argv[2] === '--generate') {
     const geminiConfig = JSON.parse(fs.readFileSync(fixture.geminiSettings, 'utf8'));
     assert.ok(geminiConfig.hooks.AfterAgent[0].hooks[0].command.includes(fixture.shims.gemini));
     const agyConfig = JSON.parse(fs.readFileSync(path.join(fixture.home, '.gemini', 'config', 'hooks.json'), 'utf8'));
-    assert.ok(agyConfig['munder-hive'].Stop[0].command.includes(fixture.shims.antigravity));
-    const grokConfig = JSON.parse(fs.readFileSync(path.join(fixture.home, '.grok', 'hooks', 'munder-hive.json'), 'utf8'));
+    assert.ok(agyConfig['bbx-hive'].Stop[0].command.includes(fixture.shims.antigravity));
+    const grokConfig = JSON.parse(fs.readFileSync(path.join(fixture.home, '.grok', 'hooks', 'bbx-hive.json'), 'utf8'));
     assert.ok(grokConfig.hooks.Stop[0].hooks[0].command.includes(fixture.shims.grok));
 
     const deny = JSON.stringify({ hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: 'blocked' } });

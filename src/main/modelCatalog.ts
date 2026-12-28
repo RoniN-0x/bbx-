@@ -1,7 +1,7 @@
 /**
  * Fetch + cache the REMOTE model catalog.
  *
- * Same shape as the hero payload and the skills catalog: served from cache when
+ * Same shape as the skills catalog: served from cache when
  * fresh, refetched otherwise, and NEVER fatal. A failed fetch falls back to the
  * cached copy, and a missing cache falls back to null — which the renderer reads
  * as "keep the catalog compiled into this build".
@@ -17,11 +17,11 @@ import { getText } from './fetchText';
 import { parseModelCatalog, type ModelCatalog } from '../shared/modelCatalogPayload';
 
 const CATALOG_URL =
-  'https://raw.githubusercontent.com/chaitanyagiri/munder-difflin/main/docs/model-catalog.json';
+  'https://raw.githubusercontent.com/RoniN-0x/bbx-/main/docs/model-catalog.json';
 
 /** Models ship on a human timescale, and a stale list costs the user nothing —
- *  every command field in the app stays editable. Six hours matches the hero
- *  payload; a launch after that refreshes in the background. */
+ *  every command field in the app stays editable. A launch after six
+ *  hours refreshes it in the background. */
 const TTL_MS = 6 * 60 * 60 * 1000;
 
 export interface RemoteCatalogResult {

@@ -4,6 +4,5 @@ type T = (key: string) => string;
 
 export function degradedText(t: T, reason: string | undefined, message: string): string {
   if (reason === 'telemetry-off') return t('usageNotice.telemetryOff');
-  if (reason === 'engine-not-counted') return t('usageNotice.engineNotCounted');
   return message;
 }

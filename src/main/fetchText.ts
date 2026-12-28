@@ -1,7 +1,7 @@
 /**
  * One place that fetches text over https.
  *
- * Extracted from skills.ts when the hero payload needed the same thing: two
+ * Extracted from skills.ts when the model catalog needed the same thing: two
  * copies of redirect-following, timeout and status handling would drift, and the
  * one that drifted would be the one nobody was looking at.
  *
@@ -37,7 +37,7 @@ export function getBytes(url: string, opts: { timeoutMs?: number; maxBytes?: num
     let target: URL;
     try { target = new URL(url); } catch { finish(new Error(`not a URL: ${url}`)); return; }
     if (target.protocol !== 'https:') { finish(new Error(`refusing a fetch that is not https: ${target.protocol}//${target.host}`)); return; }
-    const req = httpsRequest(target, { method: 'GET', headers: { 'user-agent': 'munder-difflin' } }, (res) => {
+    const req = httpsRequest(target, { method: 'GET', headers: { 'user-agent': 'bbx-desktop' } }, (res) => {
       // Follow a redirect once per hop; raw.githubusercontent does this for
       // branch aliases and the request just fails without it.
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {

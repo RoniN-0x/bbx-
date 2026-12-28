@@ -3,23 +3,22 @@
 #
 # Last match wins, so the specific rules below override the catch-all.
 
-* @chaitanyagiri
+* @RoniN-0x
 
 # Release, signing and CI plumbing. Breaking these breaks shipping for everyone.
-/.github/workflows/    @chaitanyagiri
-/electron-builder.yml  @chaitanyagiri
-/RELEASE.md            @chaitanyagiri
-/RELEASE-CHECKLIST.md  @chaitanyagiri
+/.github/workflows/    @RoniN-0x
+/electron-builder.yml  @RoniN-0x
+/RELEASE.md            @RoniN-0x
+/RELEASE-CHECKLIST.md  @RoniN-0x
 
 # Licensing and attribution. Changes here have legal weight.
-/LICENSE                                  @chaitanyagiri
-/LICENSE-ASSETS                           @chaitanyagiri
-/src/renderer/src/assets/ATTRIBUTION.md    @chaitanyagiri
+/LICENSE                                  @RoniN-0x
+/LICENSE-ASSETS                           @RoniN-0x
+/src/renderer/src/assets/ATTRIBUTION.md    @RoniN-0x
 
 # Security and privacy surface.
-/SECURITY.md   @chaitanyagiri
-/TELEMETRY.md  @chaitanyagiri
+/SECURITY.md   @RoniN-0x
+/TELEMETRY.md  @RoniN-0x
 
 # Public credit for contributors. Adding a name here is a public claim about someone's work.
-/.github/contributors-extra.json  @chaitanyagiri
-/CONTRIBUTORS.md                  @chaitanyagiri
+/CONTRIBUTORS.md                  @RoniN-0x

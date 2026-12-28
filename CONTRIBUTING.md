@@ -1,8 +1,8 @@
-# Contributing to Munder Difflin
+# Contributing to BBX
 
-Thanks for your interest! This is an early prototype, so there's a lot of surface
-area and plenty of room to help. This guide covers setup, the gotchas, and the
-conventions that keep the codebase coherent.
+This guide covers setup, the gotchas, and the conventions that keep the codebase
+coherent. The steps for a feature, from idea to pull request, are in
+[`WORKFLOW.md`](./WORKFLOW.md).
 
 ## Code of Conduct
 
@@ -17,7 +17,7 @@ much cheaper than finding out in review.
 - **Keep the change scoped to one clear improvement, fix, or refactor.** A fix
   plus a rename plus a refactor is three pull requests, and all three merge
   faster than the one.
-- **Munder Difflin targets macOS, Windows and Linux.** Every change has to work
+- **BBX targets macOS, Windows and Linux.** Every change has to work
   on all three unless it sits behind an explicit runtime platform check. Most
   of our cross-platform bugs are paths: use `path.join` and the Node path
   helpers, never a hand-built `"a/b"` string.
@@ -36,10 +36,7 @@ much cheaper than finding out in review.
 
 ### Prerequisites
 
-- **macOS, Windows, or Linux** — signed/notarized macOS builds, plus Windows and
-  Linux builds, ship from the [releases page](https://github.com/chaitanyagiri/munder-difflin/releases/latest).
-  Cross-platform smoke-testing and fixes are still very welcome (see
-  [Good first areas](#good-first-areas)).
+- **macOS, Windows, or Linux.** Releases are source only, so everyone builds the app.
 - **Node.js 20 or 22** and npm (`nvm use` reads `.nvmrc`). Node 26 cannot run the native rebuild in `postinstall`.
 - A **C/C++ toolchain** to build `node-pty`'s native addon. On macOS:
   ```bash
@@ -52,8 +49,8 @@ much cheaper than finding out in review.
 ### Install & run
 
 ```bash
-git clone <your-fork-url> munder-difflin
-cd munder-difflin
+git clone https://github.com/RoniN-0x/bbx-.git
+cd bbx-
 npm install        # postinstall rebuilds node-pty against Electron's ABI
 npm run dev        # live-reloading Electron build
 ```
@@ -105,7 +102,8 @@ something visible will cost you more time than the screenshot would have.
    web TS projects).
 3. **Run the tests:** `npm run test:focused`. If you changed behaviour, add a
    test for it — a bug fix with no test is a bug fix that comes back.
-4. **Confirm a production build works:** `npm run build`.
+4. **Confirm a production build works:** `npm run build`, and update the guides your
+   change touches (the *After* list in [`WORKFLOW.md`](./WORKFLOW.md)).
 5. **Match the aesthetic.** Any new UI **must** derive from the design tokens in
    [`DESIGN.md`](./DESIGN.md) / `src/renderer/src/design/tokens.ts` — no ad-hoc
    colors, spacing, or fonts. `tokens.ts` and `tokens.css` are mirrored; if you
@@ -133,8 +131,7 @@ negotiate, and every one of them is cheaper to avoid than to fix in review:
 - **Wholesale reformatting** of files, or a diff where the real change is buried
   in whitespace and import reordering.
 - **A rewrite nobody asked for.** Large architectural changes need an issue or a
-  [discussion](https://github.com/chaitanyagiri/munder-difflin/discussions) with
-  agreement **before** you write the code. We would rather say no to a paragraph
+  a comment with agreement **before** you write the code. We would rather say no to a paragraph
   than to a week of your work.
 - **Generated or unattributed content** — art that isn't yours or compatibly
   licensed, or a description that doesn't match what the diff does.
@@ -151,7 +148,9 @@ someone who has.
 
 | Path | What lives there |
 |---|---|
-| `src/main/` | Electron main process — PTYs (`pty.ts`), fs/git bridges, the hive (`hive.ts`, `hooks.ts`, `memory.ts`), config. |
+| `src/main/` | Electron main process — PTYs (`pty.ts`), fs/git bridges, the hive (`hive.ts`, `memory.ts`), triggers, integrations, config. |
+| `src/core/` | Parts that do not depend on Electron: hook server, paths, spawning, secrets. |
+| `src/shared/` | Rules and types used by both sides. |
 | `src/preload/` | Context-bridge IPC surface. |
 | `src/renderer/` | React UI, Pixi.js office scene (`scene/office/`), components, design system, stores. |
 | `tools/mapgen/` | Python helpers for building/rendering the Tiled office map. |
@@ -159,19 +158,10 @@ someone who has.
 See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the data-flow overview,
 the module by module layout, and the design system.
 
-## Good first areas
-
-- **Wiring real Claude Code hook events** — avatar behavior is currently driven
-  by a mock event loop (`src/renderer/src/store/mockEvents.ts`). Replacing it
-  with real tool events is the headline next milestone.
-- The add-agent flow and config drawer.
-- Cross-platform smoke-testing — Windows and Linux builds ship, but real-world
-  coverage (WSL2, various distros, uncommon shells) is thin.
-
 ## Commit & PR conventions
 
 - Branch off `main`. One change per PR — see
-  [What gets a PR closed](#what-gets-a-pr-closed).
+  [Where the bar is](#where-the-bar-is).
 - Write a clear description of *what* changed and *why*. We can read the diff;
   we cannot read your reasoning.
 - Say how you tested it, and on which OS. "Tested locally" tells us nothing.
@@ -195,4 +185,4 @@ licensed, and you must add it to `ATTRIBUTION.md`. Don't add unlicensed assets.
 
 ## Questions
 
-Open a [discussion or issue](../../issues) — happy to help you get oriented.
+Open an [issue](../../issues).

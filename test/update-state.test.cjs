@@ -36,7 +36,7 @@ test('isNewer compares numerically, not lexically', () => {
 });
 
 const available = (version) => ({
-  state: 'available', version, url: `https://github.com/HarnessMD/munder-difflin/releases/tag/v${version}`
+  state: 'available', version, url: `https://github.com/RoniN-0x/bbx-/releases/tag/v${version}`
 });
 
 test('a re-check never clobbers the notice of a newer release', () => {

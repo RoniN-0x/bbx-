@@ -182,7 +182,6 @@ import { CliLoginWatcher, WORK_EVENTS } from './cliLoginWatcher';
 import { loginLinkToOpen, type LoginEvent } from '../shared/cliLogin';
 import { isFloorState, type FloorState } from '../shared/hivePicker';
 import { freshAfterFailedResume, freshOrSignIn, resumeRefusal, withoutResume } from '../shared/resumeRetry';
-import { loadHero } from './hero';
 import { loadModelCatalog } from './modelCatalog';
 import {
   CODEX_REMOTE_SOCKET_RELATIVE,
@@ -3136,7 +3135,7 @@ async function startSlackServer(): Promise<{ ok: boolean; url?: string; error?: 
   const res = await slackServer.start();
   // 0.5.3, bug 11: a taken port is no longer fatal, the server moves to a free
   // one and the tunnel follows. Say so once, so a log explains a port nobody set.
-  if (res.movedFrom !== undefined) console.warn(`[slack] port ${res.movedFrom} was in use (an older Munder Difflin may still be running); listening on ${res.port} instead`);
+  if (res.movedFrom !== undefined) console.warn(`[slack] port ${res.movedFrom} was in use (an older BBX may still be running); listening on ${res.port} instead`);
   // A SECOND WAY TO THE SAME ERROR, found reading this for bug 11. start() also
   // answers ok:false when the port bound fine and only the TUNNEL failed
   // (offline, tunnelmole down). This line used to drop the instance without
@@ -4147,7 +4146,7 @@ function floorCascade(): WindowBounds | null {
   return clampBounds({ x: b.x + OFFSET, y: b.y + OFFSET, width: b.width, height: b.height });
 }
 
-// ─── Shareable hires: munderdifflin:// deep link + file import ──────────────
+// ─── Shareable hires: bbx:// deep link + file import ──────────────
 // A hire manifest NEVER auto-spawns: it is validated, then handed to the
 // renderer, which pre-fills the Add-Agent modal for human review. See
 // src/shared/hire.ts for the spec + security model.
@@ -4195,13 +4194,13 @@ function handleDeepLink(link: string): void {
 // exe+args form or the registration points at electron.exe with no entry.
 // A floor never registers: deep links belong to the main install (B23 part 2).
 if (isFloorProcess()) {
-  /* the main install owns munderdifflin:// */
+  /* the main install owns bbx:// */
 } else if (process.defaultApp) {
   if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('munderdifflin', process.execPath, [resolve(process.argv[1])]);
+    app.setAsDefaultProtocolClient('bbx', process.execPath, [resolve(process.argv[1])]);
   }
 } else {
-  app.setAsDefaultProtocolClient('munderdifflin');
+  app.setAsDefaultProtocolClient('bbx');
 }
 
 // Deep links on Windows/Linux arrive as the argv of a SECOND process — take the
@@ -4226,7 +4225,7 @@ if (!gotInstanceLock) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
-    const link = argv.find((a) => a.startsWith('munderdifflin://'));
+    const link = argv.find((a) => a.startsWith('bbx://'));
     if (link) handleDeepLink(link);
   });
 }
@@ -4275,7 +4274,7 @@ ipcMain.handle('hire:openFile', async () => {
 // Which office is which (0.5.3, founder 25 Sep): every floor is the same app,
 // so the Dock shows one icon and one name per office. The main install is 1,
 // a floor takes the lowest free number from 2; with more than one office open
-// each gets "Munder Difflin N" as its window title and N as a Dock badge. One
+// each gets "BBX N" as its window title and N as a Dock badge. One
 // office alone keeps the plain name and no badge (floorNumber.ts).
 let officeNumber = 1;
 let officeTimer: ReturnType<typeof setInterval> | null = null;
@@ -6084,12 +6083,6 @@ ipcMain.handle('hive:switchClearGate', (_evt, id: unknown) => (typeof id === 'st
 // queues in front of the clear, or null when none may go now.
 ipcMain.handle('hive:codexSizeClearText', (_evt, id: unknown) => (typeof id === 'string' ? askedHandoffFor(id) ?? codexSizeHandoffFor(id) : null));
 
-
-// ─── IPC: Settings hero payload (remote data, cached) ───────────────────────
-/** Plan copy and sponsor, fetched from the repo so they can change without a
- *  release. Validated in shared/heroPayload before it reaches the renderer. */
-ipcMain.handle('hero:payload', async (_evt, force: unknown) =>
-  loadHero(join(app.getPath('userData'), 'hero.json'), { force: force === true }));
 
 // ─── IPC: model catalog (remote data, cached) ───────────────────────────────
 /** The agent model presets, fetched from docs/model-catalog.json on main so a
@@ -7954,7 +7947,7 @@ function bootstrapHiveServices(): void {
   // Hook shims named by the user's GLOBAL CLI configs (agy, Grok) live here,
   // outside any floor's hive, so a second floor, a moved hive or an older app
   // version cannot pull the file out from under a running agent (B23 point 5).
-  hive.setSharedBinDir(join(app.getPath('appData'), 'munder-difflin', 'shared', 'bin'));
+  hive.setSharedBinDir(join(app.getPath('appData'), 'bbx-desktop', 'shared', 'bin'));
   // An agy hooks file 0.5.7 wrote in a shape agy rejects is written again.
   try { hive.repairAgyHooks(); } catch { /* best-effort */ }
   // 0.5.6: every agent's prompt names md-secret.cjs, so a key saved later is used with no restart.
@@ -8422,7 +8415,7 @@ app.whenReady().then(() => {
   void loadModelCatalog(MODEL_CATALOG_CACHE()).catch(() => { /* never fatal */ });
 
   // A cold-start deep link (Windows/Linux) rides in on OUR argv.
-  const startupHireLink = process.argv.find((a) => a.startsWith('munderdifflin://'));
+  const startupHireLink = process.argv.find((a) => a.startsWith('bbx://'));
   if (startupHireLink) handleDeepLink(startupHireLink);
 
   // Hand every spawned agent the path to the Slack reply discovery file via the

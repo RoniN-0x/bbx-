@@ -7,7 +7,7 @@ const windowsFileDescription = require('../build/windows-file-description.cjs');
 for (const electronPlatformName of ['win32', 'darwin', 'linux']) {
   test(`uses the product name as the executable description only on Windows (${electronPlatformName})`, () => {
     const metadata = { description: 'Full package description' };
-    const appInfo = { ...metadata, productName: 'Munder Difflin' };
+    const appInfo = { ...metadata, productName: 'BBX' };
 
     windowsFileDescription({ electronPlatformName, packager: { appInfo } });
 

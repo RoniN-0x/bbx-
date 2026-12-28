@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### BBX
+
+- **A new name.** Munder Difflin 0.6.1 becomes BBX: name, icon, windows, app id, data folder and link
+  scheme, in all 11 languages. Settings from a Munder Difflin install are not copied; BBX can open the
+  same office folder.
+- **Pro parts removed.** The plan and sponsor card the app fetched from the original project, the
+  funding link and the community automation are gone. No feature was locked behind them.
+- **Guides that match the app.** README, SPEC, HIVE and DESIGN were rewritten from the code.
+- **WORKFLOW.md** lists what to do before and after adding a feature.
+
+The entries below are the history of Munder Difflin, which BBX is built on.
+
 ### 0.6.1: a community release
 
 - **33 community pull requests** from 15 contributors, each merged at the commit we reviewed,
