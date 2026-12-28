@@ -2437,8 +2437,7 @@
     "openBlocked": "先にここでの変更を保存または破棄してから、{{name}}をもう一度開いてください。"
   },
   "usageNotice": {
-    "telemetryOff": "トークンの計測がオフになっているため停止しました。~/.claude/settings.json の env ブロックと、起動するコマンドから CLAUDE_CODE_ENABLE_TELEMETRY と OTEL_ の設定をすべて削除してから、もう一度起動してください。組織が Claude Code の設定を管理している場合は、管理者に確認してください。",
-    "engineNotCounted": "無料プランでは、このエンジンはまだ起動できません。アプリがトークンを計測できないためです。Claude、Codex、Antigravity、Grok、Qwen、Crush は使えます。Pro または Max ではすべてのエンジンが使えます。"
+    "telemetryOff": "トークンの計測がオフになっているため停止しました。~/.claude/settings.json の env ブロックと、起動するコマンドから CLAUDE_CODE_ENABLE_TELEMETRY と OTEL_ の設定をすべて削除してから、もう一度起動してください。組織が Claude Code の設定を管理している場合は、管理者に確認してください。"
   },
   "markdownImage": {
     "untitled": "画像",

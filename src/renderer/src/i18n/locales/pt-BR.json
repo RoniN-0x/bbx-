@@ -2437,8 +2437,7 @@
     "openBlocked": "Primeiro salve ou descarte as alterações aqui e depois abra {{name}} de novo."
   },
   "usageNotice": {
-    "telemetryOff": "Ele foi parado porque a contagem de tokens dele está desligada. Remova CLAUDE_CODE_ENABLE_TELEMETRY e qualquer configuração OTEL_ do bloco env de ~/.claude/settings.json e do comando que o inicia, e inicie de novo. Se a sua organização gerencia suas configurações do Claude Code, fale com o administrador.",
-    "engineNotCounted": "No plano gratuito este motor ainda não pode iniciar, porque o app não consegue contar os tokens dele. Claude, Codex, Antigravity, Grok, Qwen e Crush funcionam, e o Pro ou o Max libera todos os motores."
+    "telemetryOff": "Ele foi parado porque a contagem de tokens dele está desligada. Remova CLAUDE_CODE_ENABLE_TELEMETRY e qualquer configuração OTEL_ do bloco env de ~/.claude/settings.json e do comando que o inicia, e inicie de novo. Se a sua organização gerencia suas configurações do Claude Code, fale com o administrador."
   },
   "markdownImage": {
     "untitled": "imagem",
